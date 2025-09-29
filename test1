@@ -1,3 +1,7 @@
+sql
+
+SET FOREIGN_KEY_CHECKS = 0;
+
 DROP TABLE IF EXISTS LineItem;
 DROP TABLE IF EXISTS `Transaction`;
 DROP TABLE IF EXISTS Address;
@@ -7,116 +11,106 @@ DROP TABLE IF EXISTS SupportStaff;
 DROP TABLE IF EXISTS Product;
 DROP TABLE IF EXISTS Employee;
 
-CREATE TABLE Employee (
-    EmployeeID INT NOT NULL AUTO_INCREMENT,
-    FirstName  VARCHAR(50) NOT NULL,
-    LastName   VARCHAR(50) NOT NULL,
+SET FOREIGN_KEY_CHECKS = 1;
 
-    PRIMARY KEY (EmployeeID)
+CREATE TABLE Employee (
+  EmployeeID INT NOT NULL AUTO_INCREMENT,
+  FirstName  VARCHAR(50) NOT NULL,
+  LastName   VARCHAR(50) NOT NULL,
+  PRIMARY KEY (EmployeeID)
 ) ENGINE=InnoDB;
 
 CREATE TABLE Representative (
-    EmployeeID INT NOT NULL,
-    Commission DECIMAL(5,2) NOT NULL,  -- commission rate or percentage (e.g., 10.00 for 10%)
-    PRIMARY KEY (EmployeeID),
-    CONSTRAINT fk_rep_employee FOREIGN KEY (EmployeeID) 
-        REFERENCES Employee(EmployeeID) 
-        ON DELETE CASCADE ON UPDATE CASCADE
+  EmployeeID INT NOT NULL,
+  Commission DECIMAL(5,2) NOT NULL, /* e.g., 10.00 = 10% */
+  PRIMARY KEY (EmployeeID),
+  CONSTRAINT fk_rep_employee FOREIGN KEY (EmployeeID)
+    REFERENCES Employee(EmployeeID)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE SupportStaff (
-    EmployeeID INT NOT NULL,
-    SupportRole VARCHAR(50),
-    PRIMARY KEY (EmployeeID),
-    CONSTRAINT fk_support_employee FOREIGN KEY (EmployeeID) 
-        REFERENCES Employee(EmployeeID) 
-        ON DELETE CASCADE ON UPDATE CASCADE
+  EmployeeID INT NOT NULL,
+  SupportRole VARCHAR(50),
+  PRIMARY KEY (EmployeeID),
+  CONSTRAINT fk_support_employee FOREIGN KEY (EmployeeID)
+    REFERENCES Employee(EmployeeID)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE Partner (
-    PartnerID   INT NOT NULL AUTO_INCREMENT,
-    PartnerName VARCHAR(100) NOT NULL,
-    RepEmployeeID INT NOT NULL,  
-    PRIMARY KEY (PartnerID),
-    CONSTRAINT fk_partner_rep FOREIGN KEY (RepEmployeeID) 
-        REFERENCES Employee(EmployeeID)
-        ON UPDATE CASCADE    
+  PartnerID INT NOT NULL AUTO_INCREMENT,
+  PartnerName VARCHAR(100) NOT NULL,
+  RepEmployeeID INT NULL,
+  PRIMARY KEY (PartnerID),
+  CONSTRAINT fk_partner_rep FOREIGN KEY (RepEmployeeID)
+    REFERENCES Employee(EmployeeID)
+    ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE Address (
-    AddressID INT NOT NULL AUTO_INCREMENT,
-    PartnerID INT NOT NULL,
-    Street    VARCHAR(100) NOT NULL,
-    City      VARCHAR(50) NOT NULL,
-    State     VARCHAR(50),
-    ZipCode   VARCHAR(20),
-    PRIMARY KEY (AddressID),
-    CONSTRAINT fk_address_partner FOREIGN KEY (PartnerID) 
-        REFERENCES Partner(PartnerID)
-        ON DELETE CASCADE ON UPDATE CASCADE
+  AddressID INT NOT NULL AUTO_INCREMENT,
+  PartnerID INT NOT NULL,
+  Street    VARCHAR(100) NOT NULL,
+  City      VARCHAR(50) NOT NULL,
+  State     VARCHAR(50),
+  ZipCode   VARCHAR(20),
+  PRIMARY KEY (AddressID),
+  CONSTRAINT fk_address_partner FOREIGN KEY (PartnerID)
+    REFERENCES Partner(PartnerID)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE Product (
-    ProductID   INT NOT NULL AUTO_INCREMENT,
-    ProductName VARCHAR(100) NOT NULL,
-    Price       DECIMAL(8,2) NOT NULL,
-    PRIMARY KEY (ProductID)
+  ProductID   INT NOT NULL AUTO_INCREMENT,
+  ProductName VARCHAR(100) NOT NULL,
+  Price       DECIMAL(8,2) NOT NULL,
+  PRIMARY KEY (ProductID)
 ) ENGINE=InnoDB;
 
 CREATE TABLE `Transaction` (
-    TransactionID INT NOT NULL AUTO_INCREMENT,
-    PartnerID     INT NOT NULL,  
-    EmployeeID    INT NOT NULL,   
-    TransactionDate DATE NOT NULL,
-    PRIMARY KEY (TransactionID),
-    CONSTRAINT fk_trans_partner FOREIGN KEY (PartnerID) 
-        REFERENCES Partner(PartnerID)
-        ON UPDATE CASCADE,
-    CONSTRAINT fk_trans_employee FOREIGN KEY (EmployeeID) 
-        REFERENCES Employee(EmployeeID)
-        ON UPDATE CASCADE
+  TransactionID INT NOT NULL AUTO_INCREMENT,
+  PartnerID     INT NOT NULL,
+  EmployeeID    INT NOT NULL,
+  TransactionDate DATE NOT NULL,
+  PRIMARY KEY (TransactionID),
+  CONSTRAINT fk_trans_partner FOREIGN KEY (PartnerID)
+    REFERENCES Partner(PartnerID)
+    ON UPDATE CASCADE,
+  CONSTRAINT fk_trans_employee FOREIGN KEY (EmployeeID)
+    REFERENCES Employee(EmployeeID)
+    ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE LineItem (
-    LineItemID    INT NOT NULL AUTO_INCREMENT,
-    TransactionID INT NOT NULL,
-    ProductID     INT NOT NULL,
-    Quantity      INT NOT NULL,
-    PRIMARY KEY (LineItemID),
-    CONSTRAINT fk_line_transaction FOREIGN KEY (TransactionID) 
-        REFERENCES `Transaction`(TransactionID)
-        ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT fk_line_product FOREIGN KEY (ProductID) 
-        REFERENCES Product(ProductID)
-        ON UPDATE CASCADE
+  LineItemID    INT NOT NULL AUTO_INCREMENT,
+  TransactionID INT NOT NULL,
+  ProductID     INT NOT NULL,
+  Quantity      INT NOT NULL,
+  PRIMARY KEY (LineItemID),
+  CONSTRAINT fk_line_transaction FOREIGN KEY (TransactionID)
+    REFERENCES `Transaction`(TransactionID)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_line_product FOREIGN KEY (ProductID)
+    REFERENCES Product(ProductID)
+    ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+INSERT INTO Employee (FirstName, LastName) VALUES ('John', 'Doe'); /* id = 1 */
+INSERT INTO Representative (EmployeeID, Commission) VALUES (1, 10.00);
 
-INSERT INTO Employee (EmployeeID, FirstName, LastName) 
-VALUES (1, 'John', 'Doe');
-INSERT INTO Representative (EmployeeID, Commission) 
-VALUES (1, 10.00);  -- 10.00 represents 10% commission
-
-INSERT INTO Partner (PartnerName, RepEmployeeID) 
-VALUES ('Acme Corporation', 1);
+INSERT INTO Partner (PartnerName, RepEmployeeID) VALUES ('Acme Corporation', 1);
 
 UPDATE Representative
 SET Commission = Commission * 1.25
 WHERE EmployeeID = 1;
 
-SELECT * 
-FROM Partner;  
-
-SELECT * 
-FROM Employee;  
+SELECT * FROM Partner;
+SELECT * FROM Employee;
 
 SELECT p.PartnerName AS CustomerName, e.FirstName AS EmployeeFirstName, e.LastName AS EmployeeLastName
-FROM Partner p 
-JOIN Employee e ON p.RepEmployeeID = e.EmployeeID;  
+FROM Partner p
+JOIN Employee e ON p.RepEmployeeID = e.EmployeeID;
 
-
-DELETE FROM Partner 
-WHERE PartnerID = 1;
-
-DELETE FROM Employee 
-WHERE EmployeeID = 1;
+DELETE FROM Partner WHERE PartnerID = 1;
+DELETE FROM Employee WHERE EmployeeID = 1;
